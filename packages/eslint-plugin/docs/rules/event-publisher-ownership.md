@@ -52,6 +52,11 @@ function ngOnInit() {
 
 ## Analysis scope
 
+Type-aware linting also checks calls to EVST event creators inside Task and
+NgRx effect callbacks, where an event can be emitted without an explicit
+`.publish()` or `.dispatch()` call. This is a static check based on the
+surrounding callback and cannot trace values through observable operators.
+
 With type-aware linting (`parserOptions.project` or `projectService`), the rule
 checks publishers throughout the TypeScript program and reports every
 conflicting call in the file being linted. Each message lists all publisher

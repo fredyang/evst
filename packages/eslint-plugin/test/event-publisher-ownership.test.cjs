@@ -167,3 +167,28 @@ it("reports native action creators dispatched through aliased imports", () => {
     assert.match(message.message, /find-book-page\.ts:1:/);
   }
 });
+
+it("counts Task outputs alongside explicit publications across files", () => {
+  const lint = project({
+    "events.ts": `export const events = {
+      enter: null as unknown as (() => object) & { publish(): void },
+    };`,
+    "cart.ts": `import { events } from "./events";
+      task((on) => ({
+        notify: on(trigger, (pipe) => pipe(map(() => events.enter()))),
+      }));`,
+    "checkout.ts": `import { events as renamed } from "./events";
+      renamed.enter.publish();`,
+    "standalone.ts": `import { events } from "./events";
+      events.enter();`,
+  });
+  for (const filename of ["cart.ts", "checkout.ts"]) {
+    const messages = lint(filename);
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].messageId, "multiplePublishers");
+    assert.match(messages[0].message, /cart\.ts:/);
+    assert.match(messages[0].message, /checkout\.ts:/);
+    assert.doesNotMatch(messages[0].message, /standalone\.ts:/);
+  }
+  assert.deepEqual(lint("standalone.ts"), []);
+});

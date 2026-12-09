@@ -2,6 +2,8 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { ESLintUtils } from "@typescript-eslint/utils";
 import * as ts from "typescript";
 
+import { isPublication } from "./event-usage";
+
 const createRule = ESLintUtils.RuleCreator.withoutDocs;
 const messageId = "multiplePublishers";
 
@@ -28,7 +30,12 @@ export default createRule<readonly [], typeof messageId>({
 
     return {
       CallExpression(node: TSESTree.CallExpression) {
-        const event = publicationName(node);
+        const tsNode = nodeMap?.get(node);
+        const event =
+          publicationName(node) ??
+          (checker && tsNode && taskPublicationTarget(tsNode, checker)
+            ? memberName(node.callee)
+            : undefined);
         if (event) localCalls.push({ node, event });
       },
       "Program:exit"() {
@@ -102,7 +109,8 @@ function publisherSymbol(
   checker: ts.TypeChecker,
 ): ts.Symbol | undefined {
   if (!ts.isCallExpression(node)) return undefined;
-  const target = publicationTarget(node);
+  const target =
+    publicationTarget(node) ?? taskPublicationTarget(node, checker);
   const symbol = target && checker.getSymbolAtLocation(target);
   return (
     symbol &&
@@ -110,6 +118,22 @@ function publisherSymbol(
       ? checker.getAliasedSymbol(symbol)
       : symbol)
   );
+}
+
+// Direct dispatch is reported at the outer call. Task outputs are reported
+// at the event creator call, which has no explicit dispatch around it.
+function taskPublicationTarget(
+  node: ts.Node,
+  checker: ts.TypeChecker,
+): ts.PropertyAccessExpression | undefined {
+  if (
+    !ts.isCallExpression(node) ||
+    !ts.isPropertyAccessExpression(node.expression)
+  )
+    return;
+  const target = node.expression;
+  if (!checker.getTypeAtLocation(target).getProperty("publish")) return;
+  return isPublication(target, { implicitOnly: true }) ? target : undefined;
 }
 
 function publicationName(node: TSESTree.CallExpression): string | undefined {

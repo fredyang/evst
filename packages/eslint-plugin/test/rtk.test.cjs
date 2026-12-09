@@ -78,6 +78,14 @@ describe("RTK preset", () => {
       ],
     });
     const [result] = await eslint.lintFiles(["ngrx.ts"]);
+    const ownershipWarning = {
+      ruleId: "evst/event-publisher-ownership",
+      message:
+        "Event `fromCounterTask.counted` has multiple publishers:\n" +
+        "ngrx.ts:20:29\n" +
+        "ngrx.ts:27:29\n" +
+        "Publish a source-specific event from each boundary, and let shared handlers react to those events.",
+    };
     assert.deepEqual(
       result.messages.map(({ ruleId, message }) => ({ ruleId, message })),
       [
@@ -85,6 +93,8 @@ describe("RTK preset", () => {
           ruleId: "evst/no-unused-views",
           message: "View `unused` is not referenced and can be removed.",
         },
+        ownershipWarning,
+        ownershipWarning,
       ],
     );
   });

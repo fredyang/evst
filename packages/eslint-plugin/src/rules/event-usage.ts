@@ -83,12 +83,13 @@ export function isGroupSubscription(
   );
 }
 
-export function isPublication(node: ts.PropertyAccessExpression): boolean {
+export function isPublication(
+  node: ts.PropertyAccessExpression,
+  { implicitOnly = false } = {},
+): boolean {
   let target = unwrapExpression(node);
   const invocation = target.parent;
   if (ts.isCallExpression(invocation) && invocation.expression === target) {
-    if (isWithinTask(invocation) || isWithinCreateEffect(invocation))
-      return true;
     target = unwrapExpression(invocation);
     const dispatch = target.parent;
     if (
@@ -97,9 +98,12 @@ export function isPublication(node: ts.PropertyAccessExpression): boolean {
       ts.isPropertyAccessExpression(dispatch.expression) &&
       dispatch.expression.name.text === "dispatch"
     ) {
-      return true;
+      return !implicitOnly;
     }
+    if (isWithinTask(invocation) || isWithinCreateEffect(invocation))
+      return true;
   }
+  if (implicitOnly) return false;
   const parent = target.parent;
   if (
     ts.isPropertyAccessExpression(parent) &&
