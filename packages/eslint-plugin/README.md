@@ -90,10 +90,10 @@ the current file.
 
 These checks retain the existing static-analysis limits: several helpers
 recognize conventional names such as `events`, `state`, `task`, and `on`.
-Publisher ownership and sequential-publication checks inspect explicit
-`.publish()` and `.dispatch()` calls; they do not enforce ownership of
-returned Task outcomes. The unused-event check treats event creator calls
-inside Tasks as publications without proving that they are returned.
+Sequential-publication checks inspect explicit `.publish()` and `.dispatch()`
+calls. Publisher ownership and unused-event checks also inspect event creator
+calls inside Task and NgRx effect callbacks when type-aware linting is enabled,
+without tracing values through observable operators.
 
 ### Configuring an Angular CommonJS application
 

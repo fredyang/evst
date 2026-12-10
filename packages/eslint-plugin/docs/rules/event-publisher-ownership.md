@@ -1,7 +1,9 @@
 # Enforcing event publisher ownership
 
-An event should have one publishing boundary. Publishing the same event from
-different components can indicate a command shared across callers.
+An event should have one publishing call site. Publishing the same event from
+multiple places—whether across different components, in separate handlers within
+the same component, or across Tasks and effects—can indicate a command shared
+across callers rather than a fact owned by one source.
 
 ## Failing example
 
@@ -48,6 +50,84 @@ function ngOnInit() {
 function ngOnInit() {
   fromFindBookPage.entered.publish();
 }
+```
+
+### Multiple call sites in the same component
+
+The rule checks call sites, not just files or components. Two handlers in the
+same component publishing the same event are also reported:
+
+```ts
+// ❌ don't do this
+// cart-drawer.component.ts
+onCloseButtonClick() {
+  fromCartDrawer.closed.publish();
+}
+
+onBackdropClick() {
+  fromCartDrawer.closed.publish();
+}
+```
+
+If both triggers represent the same fact, route them through a single method so
+there is one `.publish()` call site. If they represent distinct facts, give each
+trigger its own event:
+
+```ts
+// ✅ do this (same fact, one call site)
+closeDrawer() {
+  fromCartDrawer.closed.publish();
+}
+
+// ✅ or this (distinct facts)
+onCloseButtonClick() {
+  fromCartDrawer.closeButtonClicked.publish();
+}
+
+onBackdropClick() {
+  fromCartDrawer.backdropClicked.publish();
+}
+```
+
+### Multiple Tasks emitting the same event
+
+With type-aware linting, calling the same event creator from multiple Tasks (or
+from both a component `.publish()` and a Task callback) is also reported:
+
+```ts
+// ❌ don't do this
+// cart.state.ts
+notifyOnAdd: on(fromProductCard.addedToCart, (pipe) =>
+  pipe(map(() => fromNotification.show({ message: "Added to cart" }))),
+);
+
+// checkout.state.ts
+notifyOnOrder: on(fromOrdersApi.orderPlacedSuccess, (pipe) =>
+  pipe(map(() => fromNotification.show({ message: "Order confirmed" }))),
+);
+```
+
+Instead of modeling a reusable API (such as toasts, dialogs, or navigation) as a
+shared event, call the service directly from each Task with
+`{ dispatch: false }`:
+
+```ts
+// ✅ do this (call the service API directly)
+// cart.state.ts
+notifyOnAdd: on(
+  fromProductCard.addedToCart,
+  (pipe, toast = inject(ToastService)) =>
+    pipe(tap(() => toast.show("Added to cart"))),
+  { dispatch: false },
+);
+
+// checkout.state.ts
+notifyOnOrder: on(
+  fromOrdersApi.orderPlacedSuccess,
+  (pipe, toast = inject(ToastService)) =>
+    pipe(tap(() => toast.show("Order confirmed"))),
+  { dispatch: false },
+);
 ```
 
 ## Analysis scope
