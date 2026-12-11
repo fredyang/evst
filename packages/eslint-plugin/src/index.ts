@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ESLint, Linter } from "eslint";
 import eventPublisherOwnership from "./rules/event-publisher-ownership";
 import eventGroupSourcePrefix from "./rules/event-group-source-prefix";
@@ -31,10 +33,14 @@ type Preset = Linter.Config & {
   rules: NonNullable<Linter.Config["rules"]>;
 };
 
+const { name, version } = JSON.parse(
+  readFileSync(join(__dirname, "../package.json"), "utf8"),
+) as { name: string; version: string };
+
 /** ESLint plugin providing rules for EVST applications using NgRx or RTK. */
 const plugin = {
   /** Package identity reported to ESLint. */
-  meta: { name: "@evst/eslint-plugin", version: "0.5.3" },
+  meta: { name, version },
   /** Available rules, keyed by their names within the plugin namespace. */
   rules: {
     "event-publisher-ownership": eventPublisherOwnership,
