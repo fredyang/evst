@@ -35,6 +35,7 @@ jobs:
           EXPECTED_ESLINT_MAJOR: ${{ matrix.eslint }}
         run: node -e 'const version = require("eslint/package.json").version; console.log(version); if (version.split(".")[0] !== process.env.EXPECTED_ESLINT_MAJOR) process.exit(1);'
       - run: npm run build --workspace @evst/ngrx-store
+      - run: npm run build --workspace @evst/rtk
       - run: npm test --workspace @evst/eslint-plugin
 
   verify:
