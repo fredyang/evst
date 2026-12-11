@@ -1,0 +1,169 @@
+# @evst/ngrx-store
+
+> Event-first state management for Angular 22, built on NgRx Store 22.
+
+## Install
+
+```sh
+npm install @evst/ngrx-store @ngrx/store@^22 @ngrx/effects@^22 @ngrx/store-devtools@^22
+npm install -D @evst/eslint-plugin eslint typescript-eslint
+```
+
+Note: `@evst/store` and `@evst/ngrx` are deprecated earlier names. Always import from `@evst/ngrx-store`.
+
+## Exports
+
+```ts
+import { events, evst, view, task, bundle, provideEvstStore } from "@evst/ngrx-store";
+import { emptyProps, props } from "@ngrx/store";
+```
+
+## 1. Events (`fromSource` naming, past-tense facts)
+
+```ts
+export const fromBooksPage = events("Books Page", {
+  entered: emptyProps(),
+  bookSelected: props<{ id: string }>(),
+});
+
+export const fromBooksApi = events("Books API", {
+  loaded: props<{ books: Book[] }>(),
+  loadFailed: props<{ message: string }>(),
+});
+```
+
+- Keys must be camelCase ASCII letters/digits; EVST derives `[Source] Event Label`.
+- Calling `fromBooksPage.entered()` returns a plain NgRx Action; `.publish()` dispatches it.
+
+## 2. State, Views, and Tasks (`evst().view().state().task()`)
+
+```ts
+const initialState = {
+  books: [] as Book[],
+  selectedId: null as string | null,
+  loading: false,
+  error: null as string | null,
+};
+
+export const booksState = evst("books", initialState)
+  .view((builtInViews) => ({
+    selectedBook: view(
+      builtInViews.books,
+      builtInViews.selectedId,
+      (books, id) => books.find((b) => b.id === id) ?? null,
+    ),
+  }))
+  .state((on) => ({
+    beginLoading: on(fromBooksPage.entered, (current) => ({
+      ...current,
+      loading: true,
+      error: null,
+    })),
+    storeBooks: on(fromBooksApi.loaded, (current, { books }) => ({
+      ...current,
+      books,
+      loading: false,
+    })),
+  }))
+  .task((on, views) => ({
+    load: on(fromBooksPage.entered, (pipe, http = inject(HttpClient)) =>
+      pipe(
+        exhaustMap(() =>
+          http.get<Book[]>("/api/books").pipe(
+            map((books) => fromBooksApi.loaded({ books })),
+            catchError(() => of(fromBooksApi.loadFailed({ message: "Load failed" }))),
+          ),
+        ),
+      ),
+    ),
+    logSelection: on(
+      fromBooksPage.bookSelected,
+      (pipe) =>
+        pipe(
+          withLatestFrom(views.selectedBook.observable()),
+          tap(([, book]) => console.log(book)),
+        ),
+      { dispatch: false },
+    ),
+  }));
+
+export const booksViews = booksState.views;
+```
+
+- Every `.view()`, `.state()`, and `.task()` returns a new immutable `EvstDefinition`.
+- Standalone `task((on) => ({ ... }))` and `bundle(stateA, stateB)` are also supported.
+- Read Views inside Tasks with `withLatestFrom(views.foo.observable())` — do NOT call `.signal()()` inside RxJS callbacks.
+- Tasks that do not emit outcome events MUST pass `{ dispatch: false }`.
+
+## 3. Consumer Components
+
+```ts
+export class BooksPageComponent implements OnInit {
+  readonly books = booksViews.books.signal();
+  readonly loading = booksViews.loading.signal();
+
+  ngOnInit(): void {
+    fromBooksPage.entered.publish();
+  }
+
+  selectBook(id: string): void {
+    fromBooksPage.bookSelected.publish({ id });
+  }
+}
+```
+
+- Components never inject `Store`, `store.select()`, or `store.dispatch()`.
+- Do not call `.observable().subscribe()` manually; use `.signal()` or `AsyncPipe`.
+
+## 4. Registration
+
+```ts
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideEvstStore({ devtools: { name: "App" } }),
+    bundle(booksState, authState).provide(), // or booksState.provide()
+  ],
+};
+```
+
+- Register `provideEvstStore()` once at the root (replaces `provideStore()`).
+- Route-level features can pass `booksState.provide()` in a route's `providers`.
+- One active Store per loaded module (not for concurrent multi-request SSR).
+
+## 5. Testing
+
+```ts
+// Pure reducer test (no TestBed or Store needed)
+const next = booksState.reducer(undefined, fromBooksApi.loaded({ books: [book] }));
+expect(next.books).toEqual([book]);
+```
+
+Tasks are exposed as `booksState.effects.<name>` for unit testing in `TestBed`.
+
+## 6. ESLint (`eslint.config.mjs`)
+
+```js
+import { defineConfig } from "eslint/config";
+import evst from "@evst/eslint-plugin";
+import tseslint from "typescript-eslint";
+
+export default defineConfig([
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.spec.ts"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { project: "./tsconfig.app.json", tsconfigRootDir: import.meta.dirname },
+    },
+    extends: [evst.configs["evst-ngrx"]],
+  },
+]);
+```
+
+## Anti-Patterns to Avoid
+
+- Do NOT use deprecated APIs from `0.2.0`: `state()`, `.extraViews()`, `.handle()`, `task.handle()`, `provideEvst()`, or `evst.configs.evst`.
+- Do NOT publish the same event from multiple call sites (components or Tasks).
+- Do NOT call `.publish()` sequentially in one handler; emit one fact and let State/Tasks react independently.
+- Do NOT model reusable imperative UI services (toasts, dialogs, router) as shared command events; inject the service and call it in a `{ dispatch: false }` Task.

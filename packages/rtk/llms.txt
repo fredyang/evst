@@ -1,0 +1,150 @@
+# @evst/rtk
+
+> Event-first state management for React 18/19, built on Redux Toolkit 2.
+
+## Install
+
+```sh
+npm install @evst/rtk @reduxjs/toolkit react-redux
+npm install -D @evst/eslint-plugin eslint typescript-eslint
+```
+
+## Exports
+
+```ts
+import {
+  events,
+  emptyProps,
+  props,
+  evst,
+  view,
+  task,
+  bundle,
+  createEvstStore,
+  clearEvstStore,
+} from "@evst/rtk";
+```
+
+## 1. Events (`fromSource` naming, past-tense facts)
+
+```ts
+export const fromBooksPage = events("Books Page", {
+  entered: emptyProps(),
+  bookSelected: props<{ id: string }>(),
+});
+
+export const fromBooksApi = events("Books API", {
+  loaded: props<{ books: Book[] }>(),
+  loadFailed: props<{ message: string }>(),
+});
+```
+
+- Keys must be camelCase ASCII letters/digits; EVST derives `[Source] Event Label`.
+- Calling `fromBooksPage.entered()` returns a plain RTK action; `.publish()` dispatches it.
+
+## 2. State, Views, and Tasks (`evst().view().state().task()`)
+
+```ts
+export const booksState = evst("books", {
+  books: [] as Book[],
+  selectedId: null as string | null,
+  loading: false,
+  error: null as string | null,
+})
+  .view((builtInViews) => ({
+    selectedBook: view(
+      builtInViews.books,
+      builtInViews.selectedId,
+      (books, id) => books.find((b) => b.id === id) ?? null,
+    ),
+  }))
+  .state((on) => ({
+    beginLoading: on(fromBooksPage.entered, (current) => {
+      current.loading = true;
+      current.error = null;
+    }),
+    storeBooks: on(fromBooksApi.loaded, (current, { books }) => {
+      current.books = books;
+      current.loading = false;
+    }),
+  }))
+  .task((on, views) => ({
+    load: on(fromBooksPage.entered, async () => {
+      if (views.books.snapshot.length) return;
+      try {
+        return fromBooksApi.loaded({ books: await booksApi.load() });
+      } catch {
+        return fromBooksApi.loadFailed({ message: "Could not load books." });
+      }
+    }),
+  }));
+
+export const booksViews = booksState.views;
+```
+
+- State handlers support both Immer mutations and returned immutable updates.
+- Tasks support `on(event, fn)`, `on(view1, ..., fn)`, and `on(fn)` (external subscription with optional cleanup return).
+- Task callbacks can return an event (auto-dispatched), a cleanup function, `undefined`, or a Promise of any of these. No `{ dispatch: false }` option is needed.
+- Read current View values inside event Tasks with `views.foo.snapshot`.
+
+## 3. Consumer Components
+
+```tsx
+export function BooksPage() {
+  const books = booksViews.books.use();
+  const loading = booksViews.loading.use();
+
+  useEffect(() => {
+    fromBooksPage.entered.publish();
+  }, []);
+
+  return books.map((book) => (
+    <button key={book.id} onClick={() => fromBooksPage.bookSelected.publish({ id: book.id })}>
+      {book.title}
+    </button>
+  ));
+}
+```
+
+## 4. Store Configuration
+
+```ts
+export const store = createEvstStore(booksState, authState);
+// Lazy registration later:
+// store.provide(adminState);
+```
+
+Wrap the React root with `<Provider store={store}>`.
+
+## 5. Testing
+
+```ts
+const next = booksState.reducer(undefined, fromBooksApi.loaded({ books: [book] }));
+expect(next.books).toEqual([book]);
+```
+
+## 6. ESLint (`eslint.config.mjs`)
+
+```js
+import { defineConfig } from "eslint/config";
+import evst from "@evst/eslint-plugin";
+import tseslint from "typescript-eslint";
+
+export default defineConfig([
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.spec.{ts,tsx}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { project: "./tsconfig.eslint.json", tsconfigRootDir: import.meta.dirname },
+    },
+    extends: [evst.configs.rtk],
+  },
+]);
+```
+
+## Anti-Patterns to Avoid
+
+- Do NOT publish the same event from multiple call sites (components or Tasks).
+- Do NOT call `.publish()` sequentially in one handler; emit one fact and let State/Tasks react independently.
+- Do NOT model reusable imperative UI services (toasts, dialogs, navigation) as shared command events.

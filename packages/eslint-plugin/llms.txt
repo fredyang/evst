@@ -1,0 +1,56 @@
+# @evst/eslint-plugin
+
+> Type-aware ESLint 9/10 rules enforcing EVST event-first discipline for `@evst/ngrx-store` and `@evst/rtk`.
+
+## Install
+
+```sh
+npm install -D @evst/eslint-plugin eslint typescript-eslint
+```
+
+## Presets
+
+| Package | Preset |
+| --- | --- |
+| `@evst/ngrx-store` | `evst.configs["evst-ngrx"]` |
+| `@evst/rtk` | `evst.configs.rtk` |
+
+Removed presets: `core`, `evst`, `ngrx`. Each preset registers the `evst` plugin automatically; put it in `extends` via `defineConfig`.
+
+## Flat Config (`eslint.config.mjs`)
+
+```js
+import { defineConfig } from "eslint/config";
+import evst from "@evst/eslint-plugin";
+import tseslint from "typescript-eslint";
+
+export default defineConfig([
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.spec.{ts,tsx}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        project: "./tsconfig.eslint.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    extends: [evst.configs["evst-ngrx"]], // or evst.configs.rtk
+  },
+]);
+```
+
+Exclude test files from the lint TypeScript project so test dispatches do not count as application publishers.
+
+## Rules & Fixes
+
+- `evst/event-group-source-prefix`: Name `events()` variables `fromXxx` (source-oriented).
+- `evst/event-publisher-ownership`: Each event must have one publishing call site across components and Tasks/effects. Fix by using source-specific events, routing same-component triggers through one method, or calling a service directly (`{ dispatch: false }`) for reusable imperative APIs.
+- `evst/no-sequential-event-publishes`: Do not call `.publish()` multiple times in sequence. Emit one fact and let State/Tasks react independently.
+- `evst/no-duplicate-event-handlers`: Handle each event at most once per State definition.
+- `evst/no-unpublished-events`: Remove events that are never published, or publish them from their source.
+- `evst/no-unsubscribed-events`: Remove events that no State or Task subscribes to.
+- `evst/no-unused-views`: Remove derived Views that are never referenced.
+- `evst/no-view-subscription` (`evst-ngrx` only): Do not manually `.subscribe()` to a View; use `.signal()` or `AsyncPipe` (suppression requires `-- <reason>`).
+- `evst/require-task-event` (`evst-ngrx` only): Subscribe Tasks to events via `on(event, ...)` (suppression requires `-- <reason>`).
+- `evst/require-task-dispatch-false` (`evst-ngrx` only): Add `{ dispatch: false }` to Tasks that do not emit outcome events or would re-emit subscribed events.

@@ -27,6 +27,8 @@
   },
   "files": [
     "dist",
+    "llms.txt",
+    "SKILL.md",
     "README.md",
     "LICENSE"
   ],

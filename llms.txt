@@ -1,0 +1,31 @@
+# EVST
+
+> Event-first state management over NgRx Store (`@evst/ngrx-store`) and Redux Toolkit (`@evst/rtk`), reinforced by `@evst/eslint-plugin`.
+
+## Core Model
+
+EVST organizes Redux-style applications around four primitives:
+
+- **Event**: Past-tense fact owned by its authoritative source (`fromSource`), published via `.publish()`. Never a shared command.
+- **View**: Read-only memoized projection of state (`.signal()` / `.observable()` in NgRx; `.use()` / `.snapshot` in RTK).
+- **State**: Named, pure state transitions reacting to events via `evst(name, initialState).state((on) => ({ ... }))`.
+- **Task**: Side effects and async I/O reacting to events via `.task((on, views) => ({ ... }))` or standalone `task((on) => ({ ... }))`.
+
+Two publishing constraints are fundamental and enforced by `@evst/eslint-plugin`:
+
+1. **One event, one publisher**: An event has one publishing call site in the codebase (preventing shared command actions).
+2. **One fact, one event**: A publisher emits one event per fact instead of sequential publishes (preventing command sequences).
+
+## Packages
+
+- **`@evst/ngrx-store`**: Angular 22 + NgRx 22 (`provideEvstStore`, `events`, `evst`, `view`, `task`, `bundle`). See `packages/ngrx/llms.txt` and `packages/ngrx/SKILL.md`.
+- **`@evst/rtk`**: React 18/19 + Redux Toolkit 2 (`createEvstStore`, `events`, `emptyProps`, `props`, `evst`, `view`, `task`, `bundle`). See `packages/rtk/llms.txt` and `packages/rtk/SKILL.md`.
+- **`@evst/eslint-plugin`**: ESLint 9/10 presets `evst.configs["evst-ngrx"]` and `evst.configs.rtk`. See `packages/eslint-plugin/llms.txt`.
+
+## Docs & Examples
+
+- [README](https://github.com/fredyang/evst#readme)
+- [`@evst/ngrx-store` guide](https://github.com/fredyang/evst/blob/main/packages/ngrx/README.md)
+- [`@evst/rtk` guide](https://github.com/fredyang/evst/blob/main/packages/rtk/README.md)
+- [`@evst/eslint-plugin` guide](https://github.com/fredyang/evst/blob/main/packages/eslint-plugin/README.md)
+- [Books examples overview](https://github.com/fredyang/evst/blob/main/example.md)
