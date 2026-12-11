@@ -5,6 +5,5 @@
   "entryPoints": ["packages/ngrx", "packages/rtk", "packages/eslint-plugin"],
   "out": "docs/api",
   "readme": "README.md",
-  "includeVersion": true,
   "cleanOutputDir": true
 }
