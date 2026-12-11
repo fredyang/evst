@@ -1,6 +1,6 @@
 {
   "name": "@evst/ngrx-store",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Event-first state management, built on NgRx.",
   "type": "module",
   "license": "MIT",
