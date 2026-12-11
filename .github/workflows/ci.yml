@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: npm install --global npm@12.2.0
       - run: npm ci
-      - run: npm install --no-save --package-lock=false --workspace @evst/eslint-plugin eslint@^${{ matrix.eslint }}
+      - run: npm install --no-save --workspace @evst/eslint-plugin eslint@^${{ matrix.eslint }}
       - name: Check installed ESLint major
         working-directory: packages/eslint-plugin
         env:
