@@ -96,12 +96,18 @@ export function publishEvent(event: Action): void {
   cachedStore().dispatch(event);
 }
 
-/** @internal Returns the Store captured during EVST application initialization. */
+/** @internal Returns the registered EVST Store, falling back to an injected Store when available. */
 export function cachedStore(): Store {
-  if (!_store) {
-    throw new Error(
-      "Register provideEvstStore() before using EVST events or views.",
-    );
+  if (_store) {
+    return _store;
   }
-  return _store;
+  try {
+    const injected = inject(Store, { optional: true });
+    if (injected) return injected;
+  } catch {
+    // Outside an injection context with no registered EVST store.
+  }
+  throw new Error(
+    "Register provideEvstStore() before using EVST events or views.",
+  );
 }

@@ -1,7 +1,6 @@
-import { inject, type Signal } from "@angular/core";
+import type { Signal } from "@angular/core";
 import type { Observable } from "rxjs";
 import {
-  Store,
   createSelector,
   type MemoizedSelector,
   type Selector,
@@ -16,15 +15,16 @@ import { cachedStore } from "./provide-evst.js";
  */
 export type ViewMethods<Result> = {
   /**
-   * Reads this view as a signal from the registered EVST Store.
+   * Reads this view as a signal from the injected Store when inside an
+   * injection context, or the registered EVST Store outside one.
    *
    * @param options - Signal selection options, including an optional equality function.
    * @returns A signal containing the current view result.
    */
   signal(options?: SelectSignalOptions<Result>): Signal<Result>;
   /**
-   * Reads this view as an observable from the injected Store during effect setup,
-   * or the registered EVST Store outside an injection context.
+   * Reads this view as an observable from the injected Store when inside an
+   * injection context, or the registered EVST Store outside one.
    *
    * @returns An observable of view results.
    */
@@ -47,15 +47,7 @@ export function attachViewMethods<
   return Object.assign(selector, {
     signal: (options?: SelectSignalOptions<ReturnType<ViewSelector>>) =>
       cachedStore().selectSignal(selector, options),
-    observable: () => {
-      let store: Store;
-      try {
-        store = inject(Store);
-      } catch {
-        store = cachedStore();
-      }
-      return store.select(selector);
-    },
+    observable: () => cachedStore().select(selector),
   });
 }
 
