@@ -1,5 +1,6 @@
 import {
   DestroyRef,
+  PLATFORM_ID,
   inject,
   isDevMode,
   makeEnvironmentProviders,
@@ -17,7 +18,22 @@ import {
   type StoreDevtoolsOptions,
 } from "@ngrx/store-devtools";
 
+/** @internal Per-request store adapter used by `@evst/ngrx-store/ssr`. */
+export interface RequestStoreAdapter {
+  hasContext(): boolean;
+  get(): Store | undefined;
+  set(store: Store | undefined): void;
+}
+
 let _store: Store | undefined;
+let _requestStoreAdapter: RequestStoreAdapter | undefined;
+
+/** @internal Registers the server-side per-request Store adapter. */
+export function registerRequestStoreAdapter(
+  adapter: RequestStoreAdapter | undefined,
+): void {
+  _requestStoreAdapter = adapter;
+}
 
 /** Configuration for the root EVST Store and development-time Redux DevTools. */
 export type EvstConfig = RootStoreConfig<object> & {
@@ -76,6 +92,22 @@ export function provideEvstStore(
     provideAppInitializer(() => {
       const store = inject(Store);
       const destroyRef = inject(DestroyRef);
+      const isServer = inject(PLATFORM_ID, { optional: true }) === "server";
+
+      if (_requestStoreAdapter?.hasContext()) {
+        _requestStoreAdapter.set(store);
+        destroyRef.onDestroy(() => {
+          if (_requestStoreAdapter?.get() === store) {
+            _requestStoreAdapter.set(undefined);
+          }
+        });
+        return;
+      }
+
+      if (isServer) {
+        return;
+      }
+
       if (_store && _store !== store) {
         throw new Error(
           "EVST already has an active Store. Use NgRx providers and an injected Store for independent stores.",
@@ -96,8 +128,12 @@ export function publishEvent(event: Action): void {
   cachedStore().dispatch(event);
 }
 
-/** @internal Returns the registered EVST Store, falling back to an injected Store when available. */
+/** @internal Returns the active request Store (SSR), registered EVST Store, or injected Store. */
 export function cachedStore(): Store {
+  const requestStore = _requestStoreAdapter?.get();
+  if (requestStore) {
+    return requestStore;
+  }
   if (_store) {
     return _store;
   }
@@ -108,6 +144,6 @@ export function cachedStore(): Store {
     // Outside an injection context with no registered EVST store.
   }
   throw new Error(
-    "Register provideEvstStore() before using EVST events or views.",
+    "Register provideEvstStore() before using EVST events or views. For concurrent SSR, wrap each request with runWithEvstSsr() from '@evst/ngrx-store/ssr'.",
   );
 }

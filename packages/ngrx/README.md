@@ -6,18 +6,21 @@ The [shared programming model](https://github.com/fredyang/evst#understanding-th
 explains the rationale and conventions. This guide covers the NgRx implementation
 with a Books feature.
 
-- [Installing](#installing)
-- [Writing provider code](#writing-provider-code)
-  - [Modeling events](#modeling-events)
-  - [Implementing State and Views](#implementing-state-and-views)
-  - [Implementing Tasks](#implementing-tasks)
-- [Writing consumer code](#writing-consumer-code)
-- [Registering EVST](#registering-evst)
-  - [Registering route features](#registering-route-features)
-- [Enforcing event conventions](#enforcing-event-conventions)
-- [Testing and developing](#testing-and-developing)
-- [Working with NgRx](#working-with-ngrx)
-- [Exploring the Books examples](#exploring-the-books-examples)
+- [@evst/ngrx-store](#evstngrx-store)
+  - [Installing](#installing)
+  - [Writing provider code](#writing-provider-code)
+    - [Modeling events](#modeling-events)
+    - [Implementing State and Views](#implementing-state-and-views)
+    - [Implementing Tasks](#implementing-tasks)
+  - [Writing consumer code](#writing-consumer-code)
+    - [Bundling Tasks with State](#bundling-tasks-with-state)
+    - [Extending feature definitions](#extending-feature-definitions)
+  - [Registering EVST](#registering-evst)
+    - [Registering route features](#registering-route-features)
+  - [Enforcing event conventions](#enforcing-event-conventions)
+  - [Testing and developing](#testing-and-developing)
+  - [Working with NgRx](#working-with-ngrx)
+  - [Exploring the Books examples](#exploring-the-books-examples)
 
 ## Installing
 
@@ -580,9 +583,27 @@ npm run docs:api
 
 The generated site is written to `packages/ngrx/docs/api/index.html`.
 
-One active EVST Store is supported per loaded module. Concurrent SSR applications
-or independent stores require NgRx providers and an injected Store instead of
-`provideEvstStore()` and the shared publication/View helpers.
+In the browser, one active EVST Store is supported per JavaScript runtime
+(browser tab). For **concurrent Angular SSR**, wrap each incoming server
+request with `runWithEvstSsr()` from `@evst/ngrx-store/ssr` so each request gets
+an isolated Store via Node's `AsyncLocalStorage` (browser bundles never import
+`node:async_hooks`):
+
+```ts
+// server.ts
+import { runWithEvstSsr } from "@evst/ngrx-store/ssr";
+
+app.use((req, res, next) => {
+  runWithEvstSsr(() =>
+    angularApp
+      .handle(req)
+      .then((response) =>
+        response ? writeResponseToNodeResponse(response, res) : next(),
+      )
+      .catch(next),
+  );
+});
+```
 
 ## Working with NgRx
 

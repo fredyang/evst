@@ -129,7 +129,9 @@ export const appConfig: ApplicationConfig = {
 
 - Register `provideEvstStore()` once at the root (replaces `provideStore()`).
 - Route-level features can pass `booksState.provide()` in a route's `providers`.
-- One active Store per loaded module (not for concurrent multi-request SSR).
+- For concurrent Angular SSR, wrap each server request with `runWithEvstSsr(()
+  => ...)` from `@evst/ngrx-store/ssr` (uses Node `AsyncLocalStorage`; browser
+  bundles never pull in Node APIs).
 
 ## 5. Testing
 
