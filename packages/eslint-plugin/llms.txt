@@ -44,9 +44,9 @@ Exclude test files from the lint TypeScript project so test dispatches do not co
 
 ## Rules & Fixes
 
-- `evst/event-group-source-prefix`: Name `events()` variables `fromXxx` (source-oriented).
-- `evst/event-publisher-ownership`: Each event must have one publishing call site across components and Tasks/effects. Fix by using source-specific events, routing same-component triggers through one method, or calling a service directly (`{ dispatch: false }`) for reusable imperative APIs.
-- `evst/no-sequential-event-publishes`: Do not call `.publish()` multiple times in sequence. Emit one fact and let State/Tasks react independently.
+- `evst/event-group-source-prefix`: Name `events()` variables `fromSource` (source-oriented).
+- `evst/event-publisher-ownership` (`error` by default): Each event must have one publishing call site across components and Tasks/effects. Fix by using source-specific events, routing same-component triggers through one method, or calling a service directly (`{ dispatch: false }`) for reusable imperative APIs. Can be overridden to `"warn"` in `eslint.config.mjs` during gradual migration.
+- `evst/no-sequential-event-publishes` (`error` by default): Do not call `.publish()` multiple times in sequence. Emit one fact and let State/Tasks react independently. Can be overridden to `"warn"` in `eslint.config.mjs` during gradual migration.
 - `evst/no-duplicate-event-handlers`: Handle each event at most once per State definition.
 - `evst/no-unpublished-events`: Remove events that are never published, or publish them from their source.
 - `evst/no-unsubscribed-events`: Remove events that no State or Task subscribes to.

@@ -82,6 +82,35 @@ For `@evst/ngrx-store`, the same configuration can use `evst.configs["evst-ngrx"
 The RTK preset excludes Angular Observable-subscription guidance and NgRx
 eventless Task rules. RTK Tasks already require an event argument.
 
+### Gradual migration (downgrading publishing rules to warnings)
+
+Both presets enable `evst/event-publisher-ownership` and
+`evst/no-sequential-event-publishes` as `"error"` because they enforce the two
+fundamental EVST publishing constraints (_one event, one publisher_ and _one
+fact, one event_). When migrating an existing NgRx or Redux Toolkit codebase,
+you can temporarily downgrade them to `"warn"` in `eslint.config.mjs` so
+existing command-style `dispatch()` calls do not block CI:
+
+```js
+export default defineConfig([
+  {
+    files: ["src/**/*.ts"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        project: "./tsconfig.eslint.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    extends: [evst.configs["evst-ngrx"]], // or evst.configs.rtk
+    rules: {
+      "evst/event-publisher-ownership": "warn",
+      "evst/no-sequential-event-publishes": "warn",
+    },
+  },
+]);
+```
+
 Type-aware analysis recognizes View references in TSX, including `.use()`,
 and event creators called inside Tasks, including async returned outcomes.
 Unused-event and unused-View checks need a TypeScript project. Publisher

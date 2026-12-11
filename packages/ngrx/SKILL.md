@@ -15,7 +15,7 @@ Follow these conventions whenever creating, editing, or reviewing Angular code t
 
 ## Event Modeling Rules
 
-1. **Name event groups by source (`fromXxx`)**: e.g., `fromCatalogPage`, `fromProductsApi`, `fromCartDrawer`.
+1. **Name event groups by source (`fromSource`)**: e.g., `fromCatalogPage`, `fromProductsApi`, `fromCartDrawer`.
 2. **Name event keys as past-tense facts**, not commands: `addedToCart`, `entered`, `orderSubmitted`, `closed` (not `addToCart`, `enter`, `submitOrder`, `closeCart`).
 3. **One event, one publisher**: Every event must have exactly one publishing call site across the entire project (both component `.publish()` calls and Task outcome creators).
    - If two handlers in one component represent the same fact, route both through one method.

@@ -36,6 +36,14 @@ describe("RTK preset", () => {
   it("exposes only the two EVST framework presets", () => {
     assert.deepEqual(Object.keys(evst.configs).sort(), ["evst-ngrx", "rtk"]);
     assert.equal(
+      evst.configs.rtk.rules["evst/event-publisher-ownership"],
+      "error",
+    );
+    assert.equal(
+      evst.configs.rtk.rules["evst/no-sequential-event-publishes"],
+      "error",
+    );
+    assert.equal(
       evst.configs.rtk.rules["evst/no-duplicate-event-handlers"],
       "warn",
     );

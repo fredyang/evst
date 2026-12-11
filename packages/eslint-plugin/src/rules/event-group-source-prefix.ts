@@ -11,12 +11,12 @@ export default createRule<readonly [], typeof messageId>({
     type: "suggestion",
     docs: {
       description:
-        "Requires event groups created with events() to use a fromXxx source name.",
+        "Requires event groups created with events() to use a fromSource name.",
     },
     schema: [],
     messages: {
       [messageId]:
-        "Event groups must use a `fromXxx` name that identifies their authoritative source. Rename `{{ name }}` to a source-oriented name such as `fromBooksApi`.",
+        "Event groups must use a `fromSource` name that identifies their authoritative source. Rename `{{ name }}` to a source-oriented name such as `fromBooksApi`.",
     },
   },
   defaultOptions: [],

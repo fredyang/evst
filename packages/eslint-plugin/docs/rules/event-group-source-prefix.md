@@ -1,12 +1,12 @@
 # Requiring source-oriented event-group names
 
-Event groups created with `events()` must use a `fromXxx` variable name. The name makes the authoritative source of the events visible at each publication site.
+Event groups created with `events()` must use a `fromSource` variable name. The name makes the authoritative source of the events visible at each publication site.
 
 The rule is enabled as a warning in both EVST presets.
 
 ## Failing example
 
-`booksEvents` does not follow the required `fromXxx` naming convention.
+`booksEvents` does not follow the required `fromSource` naming convention.
 
 ```ts
 const booksEvents = events("Books API", {

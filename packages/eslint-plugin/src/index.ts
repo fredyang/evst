@@ -17,9 +17,9 @@ import requireTaskEventSuppressionReason from "./rules/require-task-event-suppre
 const core = {
   rules: {
     "evst/event-group-source-prefix": "warn",
-    "evst/event-publisher-ownership": "warn",
+    "evst/event-publisher-ownership": "error",
     "evst/no-duplicate-event-handlers": "warn",
-    "evst/no-sequential-event-publishes": "warn",
+    "evst/no-sequential-event-publishes": "error",
     "evst/no-unpublished-events": "warn",
     "evst/no-unsubscribed-events": "warn",
     "evst/no-unused-views": "warn",
@@ -76,10 +76,10 @@ Object.assign(plugin.configs, {
     rules: {
       ...core.rules,
       "evst/no-view-subscription": "warn",
-      "evst/no-view-subscription-suppression-reason": "error",
+      "evst/no-view-subscription-suppression-reason": "warn",
       "evst/require-task-dispatch-false": "error",
       "evst/require-task-event": "warn",
-      "evst/require-task-event-suppression-reason": "error",
+      "evst/require-task-event-suppression-reason": "warn",
     },
   },
 } satisfies Record<"rtk" | "evst-ngrx", Preset>);

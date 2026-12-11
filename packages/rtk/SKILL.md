@@ -13,7 +13,7 @@ Follow these conventions whenever creating, editing, or reviewing React code tha
 
 ## Event Modeling Rules
 
-1. **Name event groups by source (`fromXxx`)**: e.g., `fromBooksPage`, `fromBooksApi`, `fromCartDrawer`.
+1. **Name event groups by source (`fromSource`)**: e.g., `fromBooksPage`, `fromBooksApi`, `fromCartDrawer`.
 2. **Name event keys as past-tense facts**, not commands: `entered`, `bookSelected`, `orderSubmitted`.
 3. **One event, one publisher**: Every event must have exactly one publishing call site across the entire project (both `.publish()` calls and Task outcome creators).
 4. **One fact, one event**: Never call `.publish()` multiple times sequentially in one handler. Emit one fact and let State/Task handlers react independently.
