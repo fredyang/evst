@@ -4,6 +4,7 @@
   "entryPointStrategy": "packages",
   "entryPoints": ["packages/ngrx", "packages/rtk", "packages/eslint-plugin"],
   "out": "docs/api",
+  "favicon": "images/evst-favicon.png",
   "readme": "README.md",
   "cleanOutputDir": true
 }

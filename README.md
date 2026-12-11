@@ -1,7 +1,7 @@
 <h1 align="center">EVST</h1>
 
 <p align="center">
-  <img src="images/evst-logo.png" alt="EVST logo: four keyboard keys arranged E V above S T" width="240" />
+  <img src="images/evst-logo.png" alt="EVST logo: four keyboard keys arranged E V above S T" width="360" />
 </p>
 
 **Event, View, State, Task**
