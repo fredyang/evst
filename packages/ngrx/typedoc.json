@@ -1,10 +1,10 @@
 {
   "$schema": "https://typedoc.org/schema.json",
   "name": "@evst/ngrx-store API",
-  "entryPoints": ["src/index.ts"],
+  "entryPoints": ["src/index.ts", "src/ssr.ts"],
   "tsconfig": "tsconfig.json",
   "out": "docs/api",
-  "readme": "none",
+  "readme": "README.md",
   "includeVersion": true,
   "cleanOutputDir": true,
   "disableSources": true,

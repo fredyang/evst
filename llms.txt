@@ -24,6 +24,7 @@ Two publishing constraints are fundamental and enforced by `@evst/eslint-plugin`
 
 ## Docs & Examples
 
+- [API Reference](https://code.semanticsworks.com/evst/)
 - [README](https://github.com/fredyang/evst#readme)
 - [`@evst/ngrx-store` guide](https://github.com/fredyang/evst/blob/main/packages/ngrx/README.md)
 - [`@evst/rtk` guide](https://github.com/fredyang/evst/blob/main/packages/rtk/README.md)

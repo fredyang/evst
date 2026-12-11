@@ -9,6 +9,8 @@
 A minimalist, event-driven programming model for applications using the Redux
 pattern, with implementations for Angular/NgRx and React/Redux Toolkit.
 
+**API Reference:** https://code.semanticsworks.com/evst/
+
 | Package               | Integration                              | Guide                                            |
 | --------------------- | ---------------------------------------- | ------------------------------------------------ |
 | `@evst/ngrx-store`    | Angular, NgRx Store and Effects          | [NgRx README](packages/ngrx/README.md)           |
